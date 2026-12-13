@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Dice Room ｜ ダイスローラー</title>
+<style>
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);margin:0;background:#f6f5ef;color:#1c2636;font:15px system-ui,"Hiragino Sans",sans-serif}
+main{width:min(100% - 32px,560px);margin:auto;padding:22px 0 44px}
+header,.row,button{display:flex;align-items:center}
+header,.row{justify-content:space-between}
+header{margin-bottom:20px}
+h1{margin:0;font:bold 24px Georgia,serif;letter-spacing:-1px}
+h1 span{color:#d4451c}
+small{font:bold 10px monospace;letter-spacing:2px}
+.board{position:relative;background:radial-gradient(ellipse at center,#303f55,#192335);color:white;border-radius:22px;padding:17px 20px;overflow:hidden}
+.board:before{content:"";position:absolute;inset:0;background:radial-gradient(#ffffff19 1px,transparent 1px) 0 0/18px 18px;pointer-events:none}
+#type{font:bold 14px monospace;color:#ffb088}
+#die{display:grid;place-items:center;height:164px;position:relative}
+#die svg{position:absolute;height:100%;width:100%;color:#ff9463}
+#result{position:relative;font:bold 58px/1 Georgia,serif;font-variant-numeric:tabular-nums}
+h2,label{font-size:14px;font-weight:650;margin:0}
+h2{margin:20px 0 10px}
+button,input{font:inherit;font-weight:600;color:inherit;border:1px solid #dadbd6;background:white;border-radius:12px;text-align:center;min-width:0;min-height:44px}
+button{justify-content:center;cursor:pointer;touch-action:manipulation}
+button:hover{border-color:#ef6031}
+button:active{transform:translateY(1px)}
+.row{margin-top:14px;gap:10px}
+label span{font-size:12px;font-weight:400;color:#656b73}
+input{appearance:textfield}
+input::-webkit-inner-spin-button{appearance:none}
+#custom{width:48%;font-size:20px;min-height:52px}
+#custom:focus{outline:2px solid #dd5128;outline-offset:2px}
+[hidden]{display:none!important}
+#roll{width:100%;height:56px;background:#e94e1f;color:white;border:none;margin-top:18px;font-size:17px;gap:12px;box-shadow:0 4px 0 #aa3612}
+#roll:active{transform:translateY(3px);box-shadow:none}
+#clear{background:none;border:0;font-size:12px;color:#606977}
+article{padding:12px 0;border-top:1px solid #deded7}
+article div{display:flex;justify-content:space-between}
+@media(max-width:600px){
+ main{width:calc(100% - 32px);padding:18px 0 24px}
+ header{margin-bottom:16px}
+ #die{height:clamp(164px,26svh,240px)}
+ label{font-size:17px}
+ label span{display:block;margin-top:2px}
+ #custom{width:58%}
+ #roll{height:60px;font-size:18px}
+ #clear{font-size:14px;padding-inline:10px}
+ article{font-size:17px}
+}
+@media(orientation:landscape) and (max-height:500px){
+ main{display:grid;grid-template-columns:1fr 1fr;gap:12px 20px;padding-top:10px}
+ header,#log{grid-column:1/-1;margin:0}
+ form{align-self:center}
+ #die{height:134px}
+ label span{display:block}
+}
+@media(prefers-reduced-motion:no-preference){.spin svg{animation:toss .32s ease-out}@keyframes toss{from{transform:rotate(-110deg) scale(.65);opacity:.2}}}
+</style>
+<main>
+<header><h1>Dice Room<span>.</span></h1><small>TRPG DICE</small></header>
+<section class="board" aria-live="polite">
+<div id="type">出目</div>
+<div id="die"><svg viewBox="0 0 180 170" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true">
+<path d="M90 4 161 44 161 126 90 166 19 126 19 44Z" fill="#fc854509"/>
+<path d="M90 4 45 31 19 44 32 112 90 166 148 112 161 44 135 31Z M45 31H135L148 112 90 143 32 112Z M90 4V31M19 126 32 112M161 126 148 112M90 166V143M19 44 45 31M161 44 135 31" opacity=".8"/>
+</svg><div id="result">–</div></div>
+</section>
+<form id="form">
+<div class="row"><label for="custom">面数 <span>2〜10,000</span></label><input id="custom" type="number" min="2" max="10000" required placeholder="例：6" inputmode="numeric" enterkeyhint="done" autocomplete="off"></div>
+<button id="roll">ダイスを振る</button>
+</form>
+<section id="log" hidden><div class="row"><h2>ロール履歴</h2><button id="clear">履歴を消す</button></div><div id="entries"></div></section>
+</main>
+<script>
+const $=id=>document.getElementById(id)
+function roll(faces){
+ const a=new Uint32Array(1),limit=2**32-2**32%faces
+ do{crypto.getRandomValues(a)}while(a[0]>=limit)
+ return a[0]%faces+1
+}
+$('form').onsubmit=e=>{
+ e.preventDefault()
+ $('custom').blur()
+ const faces=$('custom').valueAsNumber
+ const result=roll(faces)
+ $('type').textContent=faces+'面ダイス'
+ $('result').textContent=result
+ $('result').style.fontSize=result===10000?'25px':result>=1000?'32px':result>=100?'42px':'50px'
+ const entry=document.createElement('article')
+ entry.innerHTML='<div><strong>'+faces+'面</strong><b>'+result+'</b></div>'
+ $('log').hidden=false
+ $('entries').prepend(entry)
+ if($('entries').childElementCount>20)$('entries').lastChild.remove()
+ $('die').classList.remove('spin')
+ void $('die').offsetWidth
+ $('die').classList.add('spin')
+ if(document.querySelector('.board').getBoundingClientRect().top<0)window.scrollTo(0,0)
+}
+$('clear').onclick=()=>{$('entries').replaceChildren();$('log').hidden=true}
+</script>
+</html>
